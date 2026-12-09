@@ -1,5 +1,7 @@
 # Customer Churn Prediction & Explainability System
 
+**Live Interactive Web App:** https://customer-churn-prediction-hfwf9zov7nq9krfujkzjl9.streamlit.app
+
 An end-to-end Machine Learning solution designed to predict customer attrition in the telecommunications sector and explain individual risk drivers using **SHAP (SHapley Additive exPlanations)**. Built as an individual AI Engineering Graduation Project.
 
 ## 1. Problem Definition & Objectives

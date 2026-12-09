@@ -9,7 +9,6 @@ import streamlit as st
 
 st.set_page_config(
     page_title="Telecom Customer Churn Prediction & SHAP",
-    page_icon="📡",
     layout="wide",
 )
 
@@ -83,9 +82,9 @@ st.markdown(
 )
 
 tab1, tab2, tab3 = st.tabs([
-    "🔍 Single Customer Prediction",
-    "📂 Batch CSV Scoring",
-    "📊 Model & EDA Insights",
+    " Single Customer Prediction",
+    " Batch CSV Scoring",
+    " Model & EDA Insights",
 ])
 
 # TAB 1: SINGLE CUSTOMER
@@ -209,7 +208,7 @@ with tab2:
 
         csv_bytes = output_df.to_csv(index=False).encode("utf-8")
         st.download_button(
-            label="⬇ Download Predictions (churn_predictions.csv)",
+            label=" Download Predictions (churn_predictions.csv)",
             data=csv_bytes,
             file_name="churn_predictions.csv",
             mime="text/csv",

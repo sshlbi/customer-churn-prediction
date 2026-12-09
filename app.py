@@ -6,22 +6,76 @@ import numpy as np
 import pandas as pd
 import shap
 import streamlit as st
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 st.set_page_config(
     page_title="Telecom Customer Churn Prediction & SHAP",
     layout="wide",
 )
 
+
+def build_fallback_pipeline(data_path: str = "data/telco_churn.csv"):
+    df = pd.read_csv(data_path)
+    if "customerID" in df.columns:
+        df = df.drop(columns=["customerID"])
+    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
+    y = df["Churn"].map({"Yes": 1, "No": 0})
+    X = df.drop(columns=["Churn"])
+
+    X_train, _, y_train, _ = train_test_split(
+        X, y, test_size=0.2, random_state=42, stratify=y
+    )
+
+    num_cols = X_train.select_dtypes(include=["number"]).columns.tolist()
+    cat_cols = X_train.select_dtypes(exclude=["number"]).columns.tolist()
+
+    num_pipe = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+    ])
+    cat_pipe = Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(handle_unknown="ignore")),
+    ])
+
+    preprocessor = ColumnTransformer([
+        ("num", num_pipe, num_cols),
+        ("cat", cat_pipe, cat_cols),
+    ])
+
+    pipeline = Pipeline([
+        ("preprocessor", preprocessor),
+        ("classifier", LogisticRegression(class_weight="balanced", max_iter=1000, random_state=42)),
+    ])
+    pipeline.fit(X_train, y_train)
+    shap_bg = X_train.sample(n=min(100, len(X_train)), random_state=42)
+    return pipeline, shap_bg
+
+
 @st.cache_resource
 def load_artifacts():
-    pipeline = joblib.load("models/churn_pipeline.joblib")
-    shap_bg = joblib.load("models/shap_background.joblib")
-    with open("models/model_metadata.json", "r", encoding="utf-8") as f:
-        metadata = json.load(f)
+    metadata = {}
+    if os.path.exists("models/model_metadata.json"):
+        with open("models/model_metadata.json", "r", encoding="utf-8") as f:
+            metadata = json.load(f)
+
+    try:
+        pipeline = joblib.load("models/churn_pipeline.joblib")
+        shap_bg = joblib.load("models/shap_background.joblib")
+    except Exception:
+        pipeline, shap_bg = build_fallback_pipeline("data/telco_churn.csv")
+
     return pipeline, shap_bg, metadata
+
 
 pipeline, shap_bg, metadata = load_artifacts()
 THRESHOLD = float(metadata.get("best_threshold", metadata.get("threshold", 0.576)))
+
 
 def prepare_input(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
@@ -35,6 +89,7 @@ def prepare_input(df: pd.DataFrame) -> pd.DataFrame:
                 df[col] = 0
         df = df[expected_cols]
     return df
+
 
 def compute_shap_explanation(input_df: pd.DataFrame):
     preprocessor = pipeline[:-1]
@@ -73,8 +128,9 @@ def compute_shap_explanation(input_df: pd.DataFrame):
         "Abs SHAP": np.abs(vals),
     }).sort_values("Abs SHAP", ascending=False)
 
+
 # Header
-st.title(" Telecom Customer Churn Prediction & Explainability (SHAP)")
+st.title("Telecom Customer Churn Prediction & Explainability (SHAP)")
 st.markdown(
     f"**Selected Model:** `{metadata.get('selected_model', 'Tuned Balanced Logistic Regression')}` "
     f"| **Decision Threshold:** `{THRESHOLD:.3f}` "
@@ -82,12 +138,12 @@ st.markdown(
 )
 
 tab1, tab2, tab3 = st.tabs([
-    " Single Customer Prediction",
-    " Batch CSV Scoring",
-    " Model & EDA Insights",
+    "Single Customer Prediction",
+    "Batch CSV Scoring",
+    "Model & EDA Insights",
 ])
 
-# TAB 1: SINGLE CUSTOMER
+#  TAB 1: SINGLE CUSTOMER 
 with tab1:
     st.subheader("Enter Customer Profile & Subscription Details")
     with st.form("single_customer_form"):
@@ -184,6 +240,7 @@ with tab1:
             ax.set_xlabel("SHAP Impact (Red = Increases Churn Risk, Blue = Reduces Risk)")
             plt.tight_layout()
             st.pyplot(fig)
+            plt.close(fig)
 
 #  TAB 2: BATCH CSV SCORING 
 with tab2:
@@ -208,13 +265,13 @@ with tab2:
 
         csv_bytes = output_df.to_csv(index=False).encode("utf-8")
         st.download_button(
-            label=" Download Predictions (churn_predictions.csv)",
+            label="Download Predictions (churn_predictions.csv)",
             data=csv_bytes,
             file_name="churn_predictions.csv",
             mime="text/csv",
         )
 
-#  TAB 3: MODEL & EDA INSIGHTS 
+# TAB 3: MODEL & EDA INSIGHTS 
 with tab3:
     st.subheader("Exploratory Data Analysis & Model Evaluation")
     charts = [

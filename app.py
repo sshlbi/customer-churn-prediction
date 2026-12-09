@@ -75,7 +75,7 @@ def compute_shap_explanation(input_df: pd.DataFrame):
     }).sort_values("Abs SHAP", ascending=False)
 
 # Header
-st.title("📡 Telecom Customer Churn Prediction & Explainability (SHAP)")
+st.title(" Telecom Customer Churn Prediction & Explainability (SHAP)")
 st.markdown(
     f"**Selected Model:** `{metadata.get('selected_model', 'Tuned Balanced Logistic Regression')}` "
     f"| **Decision Threshold:** `{THRESHOLD:.3f}` "
@@ -88,7 +88,7 @@ tab1, tab2, tab3 = st.tabs([
     "📊 Model & EDA Insights",
 ])
 
-# ==================== TAB 1: SINGLE CUSTOMER ====================
+# TAB 1: SINGLE CUSTOMER
 with tab1:
     st.subheader("Enter Customer Profile & Subscription Details")
     with st.form("single_customer_form"):
@@ -171,9 +171,9 @@ with tab1:
         with res_col1:
             st.metric("Churn Probability", f"{prob * 100:.1f}%", delta=f"Threshold: {THRESHOLD * 100:.1f}%")
             if is_churn:
-                st.error("⚠️ **High Churn Risk** — Recommend proactive retention offer (e.g., contract upgrade discount).")
+                st.error("**High Churn Risk** — Recommend proactive retention offer (e.g., contract upgrade discount).")
             else:
-                st.success("✅ **Low Churn Risk** — Customer is likely to stay.")
+                st.success("**Low Churn Risk** — Customer is likely to stay.")
 
         with res_col2:
             st.markdown("**Top 8 Local SHAP Feature Drivers**")
@@ -186,7 +186,7 @@ with tab1:
             plt.tight_layout()
             st.pyplot(fig)
 
-# ==================== TAB 2: BATCH CSV SCORING ====================
+#  TAB 2: BATCH CSV SCORING 
 with tab2:
     st.subheader("Batch Customer Churn Prediction")
     st.write("Upload a CSV file containing customer records (same schema as `telco_churn.csv`).")
@@ -209,13 +209,13 @@ with tab2:
 
         csv_bytes = output_df.to_csv(index=False).encode("utf-8")
         st.download_button(
-            label="⬇️ Download Predictions (churn_predictions.csv)",
+            label="⬇ Download Predictions (churn_predictions.csv)",
             data=csv_bytes,
             file_name="churn_predictions.csv",
             mime="text/csv",
         )
 
-# ==================== TAB 3: MODEL & EDA INSIGHTS ====================
+#  TAB 3: MODEL & EDA INSIGHTS 
 with tab3:
     st.subheader("Exploratory Data Analysis & Model Evaluation")
     charts = [
